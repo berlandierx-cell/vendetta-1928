@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Vendetta 1928 — Stratégie Mafieuse Années 20</title>
+    <meta
+      name="description"
+      content="Jeu de stratégie mafieuse en temps réel avec pause active, inspiré de Gangsters 2 et pensé pour le jeu tactile sur navigateur mobile."
+    />
+    <meta name="theme-color" content="#0e1015" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Carte isométrique de la ville"></canvas>
+
+      <!-- Top HUD Bar -->
+      <header id="top-hud" class="top-hud hidden" aria-label="Tableau de bord">
+        <div class="hud-stats">
+          <div class="stat-box" id="stat-cash" title="Trésorerie et bilan hebdomadaire">
+            <span class="stat-label">Caisse</span>
+            <span class="stat-value mono" id="hud-cash">$2 400</span>
+            <span class="stat-sub mono" id="hud-net">+$0/s</span>
+          </div>
+          <div class="stat-box" id="stat-control" title="Contrôle du territoire">
+            <span class="stat-label">Territoire</span>
+            <span class="stat-value mono" id="hud-control">0%</span>
+            <span class="stat-sub" id="hud-control-goal">Obj. 58%</span>
+          </div>
+          <div class="stat-box" id="stat-heat" title="Indice de recherche policière">
+            <span class="stat-label">Police</span>
+            <span class="stat-value mono" id="hud-heat">8%</span>
+            <div class="heat-track"><div class="heat-fill" id="hud-heat-bar"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-time-controls">
+          <div class="clock-chip">
+            <span class="mono" id="hud-clock">S1 · Lun</span>
+            <div class="day-track"><div class="day-fill" id="hud-day-bar"></div></div>
+          </div>
+          <div class="speed-group" role="group" aria-label="Vitesse du jeu">
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause">⏸</button>
+            <button id="btn-speed-1" class="icon-btn active" type="button" title="Vitesse normale">1×</button>
+            <button id="btn-speed-2" class="icon-btn" type="button" title="Vitesse rapide">2×</button>
+          </div>
+          <button id="btn-menu" class="icon-btn" type="button" title="Menu principal">☰</button>
+        </div>
+
+        <!-- Live Alert / Ticker (flows cleanly below HUD rows on mobile) -->
+        <button id="event-ticker" class="event-ticker" type="button" title="Centrer sur l'événement">
+          <span class="ticker-dot" id="ticker-dot"></span>
+          <span id="ticker-text">Bienvenue à Little Verona.</span>
+        </button>
+      </header>
+
+      <!-- Floating Map Controls (Right Edge) -->
+      <aside id="map-controls" class="map-controls hidden" aria-label="Contrôles de caméra">
+        <button id="btn-zoom-in" class="map-fab" type="button" title="Zoomer">+</button>
+        <button id="btn-zoom-out" class="map-fab" type="button" title="Dézoomer">−</button>
+        <button id="btn-center-hq" class="map-fab" type="button" title="Centrer sur le QG">⌖</button>
+        <button id="btn-rain" class="map-fab active" type="button" title="Pluie nocturne">🌧</button>
+        <button id="btn-mute" class="map-fab" type="button" title="Son activé / muet">🔊</button>
+      </aside>
+
+      <!-- Toast Feedback -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Bottom Mobile Dock -->
+      <section id="bottom-dock" class="bottom-dock hidden" aria-label="Commandes tactiques">
+        <!-- Quick Crew Strip -->
+        <div id="crew-strip" class="crew-strip" role="list" aria-label="Votre équipe"></div>
+
+        <!-- Contextual Drawer (Building / Crew / Recruits / Log) -->
+        <div id="drawer" class="drawer hidden">
+          <div class="drawer-inner" id="drawer-content"></div>
+        </div>
+
+        <!-- Bottom Navigation Tabs -->
+        <nav class="tab-bar" aria-label="Navigation principale">
+          <button class="tab-btn active" data-tab="map" id="tab-map" type="button">
+            <span class="tab-ico">🗺</span>
+            <span>Carte</span>
+          </button>
+          <button class="tab-btn" data-tab="crew" id="tab-crew" type="button">
+            <span class="tab-ico">👥</span>
+            <span>Équipe</span>
+          </button>
+          <button class="tab-btn" data-tab="recruit" id="tab-recruit" type="button">
+            <span class="tab-ico">🎩</span>
+            <span>Recruter</span>
+          </button>
+          <button class="tab-btn" data-tab="log" id="tab-log" type="button">
+            <span class="tab-ico">📜</span>
+            <span>Journal</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- Newspaper / Story Briefing Modal -->
+      <div id="news-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <article class="newspaper-card">
+          <div class="paper-masthead">LA GAZETTE DE TEMPERANCE · ÉDITION SPÉCIALE</div>
+          <h2 id="news-headline" class="paper-headline">LA VENDETTA COMMENCE</h2>
+          <p id="news-subtext" class="paper-body"></p>
+          <button id="btn-dismiss-news" class="btn-primary full-width" type="button">Compris — Aux affaires</button>
+        </article>
+      </div>
+
+      <!-- Victory / Defeat Overlay -->
+      <div id="end-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <article class="newspaper-card end-card">
+          <div class="paper-masthead" id="end-kicker">ÉDITION HISTORIQUE · 1928</div>
+          <h2 id="end-title" class="paper-headline">VICTOIRE</h2>
+          <p id="end-reason" class="paper-body"></p>
+          <div id="end-stats" class="end-stats-grid"></div>
+          <div class="end-actions">
+            <button id="btn-end-next" class="btn-primary" type="button">Territoire suivant</button>
+            <button id="btn-end-menu" class="btn-secondary" type="button">Menu principal</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Title / Scenario Menu Overlay -->
+      <main id="title-screen" class="title-screen">
+        <div class="title-shell">
+          <div class="title-hero">
+            <img src="./emblem.jpg" alt="Emblème Vendetta 1928" class="title-emblem" />
+            <div class="title-heading">
+              <div class="title-eyebrow">PROHIBITION · TEMPERANCE STATE · 1928</div>
+              <h1>VENDETTA 1928</h1>
+              <p class="title-tagline">
+                Bâtissez votre syndicat du crime, contrôlez les quartiers et écrasez les familles rivales — conçu pour
+                le tactile sur mobile.
+              </p>
+            </div>
+          </div>
+
+          <div id="resume-box" class="resume-box hidden">
+            <button id="btn-resume-save" class="btn-primary full-width" type="button">
+              Reprendre la partie sauvegardée
+            </button>
+          </div>
+
+          <div class="section-divider"><span>CHOISIR UN TERRITOIRE</span></div>
+          <div id="scenario-grid" class="scenario-grid"></div>
+
+          <footer class="title-footer">
+            <span>Pause active à tout moment · Sauvegarde automatique locale</span>
+            <button id="btn-close-menu" class="btn-ghost hidden" type="button">Retour à la partie en cours</button>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

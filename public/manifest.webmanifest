@@ -1,0 +1,24 @@
+{
+  "name": "Vendetta 1928 — Empire du Crime",
+  "short_name": "Vendetta 1928",
+  "description": "Jeu de stratégie mafieuse années 1920 inspiré de Gangsters 2, conçu pour navigateur mobile.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e1015",
+  "theme_color": "#0e1015",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
